@@ -963,3 +963,15 @@ Lucas Fernandez e Pietro Bastos
 # Licença
 
 Bons estudos.
+---
+
+# Telefones, Emails e Endereços (correção da edição)
+
+Cada registro pertence a **um aluno ou um professor** (campo "Pertence a").
+
+- **Cadastro:** o dono é obrigatório e precisa existir. Não pode ter dois donos.
+- **Edição:** o formulário mostra "Editando o registro nº X — pertence a ...", a linha fica destacada e o dono fica bloqueado. A API só altera os campos do próprio registro (`PUT /api/<recurso>/<id>`) e recusa troca de dono (400) ou ID inexistente (404).
+- **Validações:** telefone com DDD (10 ou 11 dígitos), email no formato `nome@dominio.com`, UF com 2 letras, CEP `00000-000`. Erros de validação retornam 400 com mensagem explicativa (antes podiam virar erro 500).
+- **Testes:** `python -m pytest` (usa banco temporário nos testes de contatos).
+
+Limitação: registros antigos criados com aluno **e** professor ao mesmo tempo continuam existindo e aparecem como "Aluno: X / Professor: Y". Podem ser editados, mas o dono não muda.

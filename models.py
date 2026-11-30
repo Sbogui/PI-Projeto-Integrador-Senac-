@@ -4,6 +4,19 @@ from sqlalchemy.orm import relationship
 from database import Base
 
 
+def nome_dono(registro):
+    """Texto que diz a quem pertence um telefone, email ou endereço."""
+    partes = []
+
+    if registro.aluno:
+        partes.append(f"Aluno: {registro.aluno.nome}")
+
+    if registro.professor:
+        partes.append(f"Professor: {registro.professor.nome}")
+
+    return " / ".join(partes) if partes else "Sem vínculo"
+
+
 
 
 class Usuario(Base):
@@ -346,6 +359,7 @@ class Email(Base):
             "email_profissional": self.email_profissional,
             "id_aluno": self.id_aluno,
             "id_professor": self.id_professor,
+            "dono": nome_dono(self),
         }
 
 
@@ -381,6 +395,7 @@ class Endereco(Base):
             "complemento": self.complemento,
             "id_aluno": self.id_aluno,
             "id_professor": self.id_professor,
+            "dono": nome_dono(self),
         }
 
 
@@ -576,4 +591,5 @@ class Telefone(Base):
             "numero_profissional": self.numero_profissional,
             "id_aluno": self.id_aluno,
             "id_professor": self.id_professor,
+            "dono": nome_dono(self),
         }

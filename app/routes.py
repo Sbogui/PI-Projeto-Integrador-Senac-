@@ -85,6 +85,17 @@ def _erro(mensagem, status=400):
     return fk.jsonify({"erro": mensagem}), status
 
 
+@bp.errorhandler(ValueError)
+def tratar_valor_invalido(exc):
+    # Qualquer validação que falhar vira 400 com a mensagem explicativa (em vez de erro 500).
+    return _erro(str(exc))
+
+
+@bp.errorhandler(IntegrityError)
+def tratar_integridade(exc):
+    return _erro("Operação não permitida: o dado já existe ou está em uso.", 409)
+
+
 # ==================================================
 # PROFESSORES
 # ==================================================
@@ -845,7 +856,7 @@ def login():
 
         usuario = db.scalar(
         select(Usuario).where(
-         Usuario.email == email
+        Usuario.email == email
         )
     )
 

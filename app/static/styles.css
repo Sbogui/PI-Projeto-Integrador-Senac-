@@ -38,9 +38,9 @@
 }
 
 /* ==================================================
-   BASE
-   MOBILE FIRST
-   ================================================== */
+  BASE
+  MOBILE FIRST
+  ================================================== */
 
 * {
   box-sizing: border-box;
@@ -57,8 +57,8 @@ body {
 }
 
 /* ==================================================
-   CABEÇALHO
-   ================================================== */
+  CABEÇALHO
+  ================================================== */
 
 .topo {
   display: flex;
@@ -176,8 +176,8 @@ body {
 }
 
 /* ==================================================
-   ABAS
-   ================================================== */
+  ABAS
+  ================================================== */
 
 .abas {
   display: flex;
@@ -257,8 +257,8 @@ body {
 }
 
 /* ==================================================
-   CONTEÚDO
-   ================================================== */
+  CONTEÚDO
+  ================================================== */
 
 .conteudo {
   padding: 1.125rem 0.875rem 1.75rem;
@@ -275,8 +275,8 @@ body {
 }
 
 /* ==================================================
-   PAINÉIS
-   ================================================== */
+  PAINÉIS
+  ================================================== */
 
 #painel-formulario,
 #painel-tabela {
@@ -307,8 +307,8 @@ body {
 }
 
 /* ==================================================
-   CAMPOS
-   ================================================== */
+  CAMPOS
+  ================================================== */
 
 .grade-campos {
   display: grid;
@@ -372,8 +372,8 @@ body {
 }
 
 /* ==================================================
-   AÇÕES
-   ================================================== */
+  AÇÕES
+  ================================================== */
 
 .acoes-formulario {
   display: flex;
@@ -437,8 +437,8 @@ body {
 }
 
 /* ==================================================
-   CABEÇALHO DA TABELA
-   ================================================== */
+  CABEÇALHO DA TABELA
+  ================================================== */
 
 .cabecalho-painel {
   display: flex;
@@ -499,8 +499,8 @@ body {
 }
 
 /* ==================================================
-   TABELA
-   ================================================== */
+  TABELA
+  ================================================== */
 
 .tabela-container {
   width: 100%;
@@ -568,8 +568,8 @@ th:last-child {
 }
 
 /* ==================================================
-   TELAS MAIORES
-   ================================================== */
+  TELAS MAIORES
+  ================================================== */
 
 @media (min-width: 48rem) {
 
@@ -666,8 +666,8 @@ th:last-child {
 }
 
 /* ==================================================
-   ACESSIBILIDADE
-   ================================================== */
+  ACESSIBILIDADE
+  ================================================== */
 
 button:focus-visible,
 a:focus-visible,
@@ -689,4 +689,74 @@ select:focus-visible {
 
     animation: none !important;
   }
+}
+/* ==================================================
+  Edição de registros (identificação do que está sendo editado)
+  ================================================== */
+
+.aviso-edicao {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--dourado);
+  border-radius: 0.5rem;
+  background: var(--dourado-suave);
+  color: var(--texto-primario);
+  font-weight: 600;
+}
+
+.aviso-edicao[hidden],
+.botao-secundario[hidden] {
+  display: none;
+}
+
+.botao-secundario {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--roxo-700);
+  border-radius: 0.5rem;
+  background: var(--branco);
+  color: var(--roxo-700);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-secundario:hover {
+  background: var(--roxo-100);
+}
+
+tbody tr.editando {
+  background: var(--dourado-suave);
+  outline: 2px solid var(--dourado-forte);
+}
+
+.acoes-tabela {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.botao-acao {
+  min-height: 2.25rem;
+  min-width: 4.5rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--roxo-700);
+  border-radius: 0.4rem;
+  background: var(--branco);
+  color: var(--roxo-700);
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao-acao:hover {
+  background: var(--roxo-100);
+}
+
+.botao-acao.perigo {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.botao-acao.perigo:hover {
+  background: #fee2e2;
 }

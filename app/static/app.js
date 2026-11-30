@@ -57,21 +57,26 @@ const COLUNAS = {
 
   telefones: [
     { chave: "id_telefone", titulo: "ID" },
+    { chave: "dono", titulo: "Pertence a" },
     { chave: "numero_pessoal", titulo: "Pessoal" },
     { chave: "numero_profissional", titulo: "Profissional" },
   ],
 
   emails: [
     { chave: "id_email", titulo: "ID" },
+    { chave: "dono", titulo: "Pertence a" },
     { chave: "email_pessoal", titulo: "Pessoal" },
     { chave: "email_profissional", titulo: "Profissional" },
   ],
 
   enderecos: [
     { chave: "id_endereco", titulo: "ID" },
+    { chave: "dono", titulo: "Pertence a" },
     { chave: "rua", titulo: "Rua" },
+    { chave: "numero", titulo: "Nº" },
+    { chave: "bairro", titulo: "Bairro" },
     { chave: "cidade", titulo: "Cidade" },
-    { chave: "estado", titulo: "Estado" },
+    { chave: "estado", titulo: "UF" },
   ],
 
 };
@@ -290,44 +295,26 @@ const CAMPOS = {
   ],
 
   telefones: [
-    {
-      nome: "numero_pessoal",
-      rotulo: "Telefone Pessoal"
-    },
-
-    {
-      nome: "numero_profissional",
-      rotulo: "Telefone Profissional"
-    },
+    { nome: "dono", rotulo: "Pertence a", tipo: "dono", obrigatorio: true },
+    { nome: "numero_pessoal", rotulo: "Telefone Pessoal", obrigatorio: true, dica: "(51) 99999-0001" },
+    { nome: "numero_profissional", rotulo: "Telefone Profissional", dica: "(51) 3333-4444" },
   ],
 
   emails: [
-    {
-      nome: "email_pessoal",
-      rotulo: "Email Pessoal"
-    },
-
-    {
-      nome: "email_profissional",
-      rotulo: "Email Profissional"
-    },
+    { nome: "dono", rotulo: "Pertence a", tipo: "dono", obrigatorio: true },
+    { nome: "email_pessoal", rotulo: "Email Pessoal", tipo: "email", obrigatorio: true },
+    { nome: "email_profissional", rotulo: "Email Profissional", tipo: "email" },
   ],
 
   enderecos: [
-    {
-      nome: "rua",
-      rotulo: "Rua"
-    },
-
-    {
-      nome: "cidade",
-      rotulo: "Cidade"
-    },
-
-    {
-      nome: "estado",
-      rotulo: "Estado"
-    },
+    { nome: "dono", rotulo: "Pertence a", tipo: "dono", obrigatorio: true },
+    { nome: "rua", rotulo: "Rua", obrigatorio: true },
+    { nome: "numero", rotulo: "Número" },
+    { nome: "bairro", rotulo: "Bairro" },
+    { nome: "cidade", rotulo: "Cidade", obrigatorio: true },
+    { nome: "estado", rotulo: "Estado (UF)", obrigatorio: true, maximo: 2, dica: "RS" },
+    { nome: "cep", rotulo: "CEP", dica: "00000-000" },
+    { nome: "complemento", rotulo: "Complemento" },
   ],
 
 };
@@ -342,6 +329,12 @@ const formulario = document.getElementById("formulario");
 const mensagemFormulario = document.getElementById("mensagem-formulario");
 const botaoRecarregar = document.getElementById("botao-recarregar");
 const abas = document.querySelectorAll(".aba");
+const avisoEdicao = document.getElementById("aviso-edicao");
+const botaoCancelar = document.getElementById("botao-cancelar");
+const botaoSalvar = formulario.querySelector("button[type=submit]");
+
+// Telefones, emails e endereços pertencem a um aluno ou a um professor.
+const TIPOS_CONTATO = ["telefones", "emails", "enderecos"];
 
 
 let tipoAtual = "professores";
@@ -358,9 +351,13 @@ async function buscar(tipo) {
   return resposta.json();
 }
 
-async function carregar(tipo) {
+async function carregar(tipo, { manterMensagem = false } = {}) {
 
   tipoAtual = tipo;
+
+  // O formulário é recriado a cada carga, então a edição em andamento termina aqui.
+  // Sem isso, trocar de aba e salvar enviaria um PUT para o ID da aba anterior.
+  sairDaEdicao();
 
   elementoTituloLista.textContent =
     TITULOS[tipo].lista;
@@ -368,7 +365,9 @@ async function carregar(tipo) {
   elementoTituloFormulario.textContent =
     TITULOS[tipo].form;
 
-  limparMensagem();
+  if (!manterMensagem) {
+    limparMensagem();
+  }
 
   await renderizarFormulario(tipo);
 
@@ -452,7 +451,7 @@ function renderizarLinhas(tipo, dados) {
       const valor = item[coluna.chave];
 
       td.textContent =
-        valor === null || valor === undefined
+        valor === null || valor === undefined || valor === ""
           ? "—"
           : valor;
 
@@ -465,18 +464,34 @@ function renderizarLinhas(tipo, dados) {
 
     const tdAcoes = document.createElement("td");
 
+    tdAcoes.className = "acoes-tabela";
+
     const botaoEditar =
       document.createElement("button");
 
     botaoEditar.textContent = "Editar";
 
+    botaoEditar.className = "botao-acao";
+
+    botaoEditar.setAttribute(
+      "aria-label",
+      `Editar registro ${obterId(item)}`
+    );
+
     botaoEditar.onclick = () =>
-      editarRegistro(item);
+      editarRegistro(item, tr);
 
     const botaoExcluir =
       document.createElement("button");
 
     botaoExcluir.textContent = "Excluir";
+
+    botaoExcluir.className = "botao-acao perigo";
+
+    botaoExcluir.setAttribute(
+      "aria-label",
+      `Excluir registro ${obterId(item)}`
+    );
 
     botaoExcluir.onclick = () =>
       excluirRegistro(item);
@@ -510,7 +525,40 @@ async function renderizarFormulario(tipo) {
 
     wrapper.appendChild(label);
 
-    if (campo.tipo === "select" || campo.tipo === "multiselect") {
+    if (campo.tipo === "dono") {
+
+      const select = document.createElement("select");
+
+      select.id = `campo-${campo.nome}`;
+      select.name = campo.nome;
+      select.required = true;
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Selecione aluno ou professor...";
+      select.appendChild(placeholder);
+
+      try {
+
+        const [alunos, professores] = await Promise.all([
+          buscar("alunos"),
+          buscar("professores"),
+        ]);
+
+        select.appendChild(criarGrupoDono("Alunos", "aluno", alunos));
+        select.appendChild(criarGrupoDono("Professores", "professor", professores));
+
+      } catch (erro) {
+
+        const option = document.createElement("option");
+        option.disabled = true;
+        option.textContent = `Erro ao carregar: ${erro.message}`;
+        select.appendChild(option);
+      }
+
+      wrapper.appendChild(select);
+
+    } else if (campo.tipo === "select" || campo.tipo === "multiselect") {
 
       const select = document.createElement("select");
 
@@ -589,10 +637,73 @@ async function renderizarFormulario(tipo) {
         input.required = true;
       }
 
+      if (campo.dica) {
+        input.placeholder = campo.dica;
+      }
+
+      if (campo.maximo) {
+        input.maxLength = campo.maximo;
+      }
+
       wrapper.appendChild(input);
     }
 
     elementoCampos.appendChild(wrapper);
+  }
+}
+
+function criarGrupoDono(titulo, prefixo, itens) {
+
+  const grupo = document.createElement("optgroup");
+
+  grupo.label = titulo;
+
+  for (const item of itens) {
+
+    const option = document.createElement("option");
+
+    option.value = `${prefixo}:${item.id}`;
+
+    option.textContent = `${item.nome} (id ${item.id})`;
+
+    grupo.appendChild(option);
+  }
+
+  return grupo;
+}
+
+function obterId(item) {
+
+  return (
+    item.id ??
+    item.id_curso ??
+    item.id_disciplina ??
+    item.id_matricula ??
+    item.id_nota ??
+    item.id_presenca ??
+    item.id_telefone ??
+    item.id_email ??
+    item.id_endereco
+  );
+}
+
+function sairDaEdicao() {
+
+  idEditando = null;
+
+  avisoEdicao.hidden = true;
+  avisoEdicao.textContent = "";
+  botaoCancelar.hidden = true;
+  botaoSalvar.textContent = "Cadastrar";
+
+  document
+    .querySelectorAll("#corpo tr.editando")
+    .forEach((linha) => linha.classList.remove("editando"));
+
+  const dono = formulario.elements["dono"];
+
+  if (dono) {
+    dono.disabled = false;
   }
 }
 
@@ -630,18 +741,11 @@ function limparMensagem() {
     "erro"
   );
 }
-function editarRegistro(item) {
+function editarRegistro(item, linha) {
 
-  idEditando =
-    item.id ||
-    item.id_curso ||
-    item.id_disciplina ||
-    item.id_matricula ||
-    item.id_nota ||
-    item.id_presenca ||
-    item.id_telefone ||
-    item.id_email ||
-    item.id_endereco;
+  sairDaEdicao();
+
+  idEditando = obterId(item);
 
   for (const campo of CAMPOS[tipoAtual]) {
 
@@ -650,12 +754,63 @@ function editarRegistro(item) {
 
     if (!elemento) continue;
 
+    if (campo.tipo === "dono") {
+
+      // O dono não muda na edição: o campo só mostra a quem o registro pertence.
+      elemento.value = item.id_aluno
+        ? `aluno:${item.id_aluno}`
+        : `professor:${item.id_professor}`;
+
+      elemento.disabled = true;
+
+      continue;
+    }
+
     elemento.value =
       item[campo.nome] ?? "";
   }
 
+  const complemento = item.dono ? ` — pertence a ${item.dono}` : "";
+
   elementoTituloFormulario.textContent =
     `Editar ${TITULOS[tipoAtual].lista}`;
+
+  avisoEdicao.textContent =
+    `Editando o registro nº ${idEditando}${complemento}`;
+
+  avisoEdicao.hidden = false;
+
+  botaoCancelar.hidden = false;
+
+  botaoSalvar.textContent = "Salvar alterações";
+
+  if (linha) {
+    linha.classList.add("editando");
+  }
+
+  limparMensagem();
+
+  formulario.scrollIntoView({ behavior: "smooth", block: "center" });
+
+  const primeiro = formulario.querySelector(
+    "input:not([disabled]), select:not([disabled])"
+  );
+
+  if (primeiro) {
+    primeiro.focus({ preventScroll: true });
+  }
+}
+
+function cancelarEdicao() {
+
+  sairDaEdicao();
+
+  formulario.reset();
+
+  elementoTituloFormulario.textContent =
+    TITULOS[tipoAtual].form;
+
+  limparMensagem();
 }
 
 
@@ -673,7 +828,8 @@ async function excluirRegistro(item) {
     item.id_endereco;
 
   const confirmar = confirm(
-    "Deseja excluir este registro?"
+    `Deseja excluir o registro nº ${id}` +
+    (item.dono ? ` (${item.dono})` : "") + "?"
   );
 
   if (!confirmar) return;
@@ -688,16 +844,15 @@ async function excluirRegistro(item) {
     );
 
     if (!resposta.ok) {
-      throw new Error(
-        `HTTP ${resposta.status}`
-      );
+      const corpo = await resposta.json().catch(() => ({}));
+      throw new Error(corpo.erro || `HTTP ${resposta.status}`);
     }
 
     await carregar(tipoAtual);
 
   } catch (erro) {
 
-    alert("Erro ao excluir.");
+    alert(`Erro ao excluir: ${erro.message}`);
 
     console.error(erro);
   }
@@ -741,8 +896,22 @@ async function enviarFormulario(evento) {
       return;
     }
 
+    if (campo.tipo === "dono") {
+
+      const [tipoDono, idDono] = valor.split(":");
+
+      dados[tipoDono === "aluno" ? "id_aluno" : "id_professor"] =
+        Number(idDono);
+
+      continue;
+    }
+
+    // Ao editar um contato, campo vazio precisa ser enviado para poder apagar o valor.
+    const enviarVazio =
+      idEditando && TIPOS_CONTATO.includes(tipoAtual);
+
     if (
-      valor !== "" &&
+      (valor !== "" || enviarVazio) &&
       (!Array.isArray(valor) || valor.length > 0)
     ) {
       dados[campo.nome] = valor;
@@ -799,12 +968,12 @@ async function enviarFormulario(evento) {
 
     formulario.reset();
 
-    idEditando = null;
+    sairDaEdicao();
 
     elementoTituloFormulario.textContent =
       TITULOS[tipoAtual].form;
 
-    await carregar(tipoAtual);
+    await carregar(tipoAtual, { manterMensagem: true });
 
   } catch (erro) {
 
@@ -845,5 +1014,7 @@ formulario.addEventListener(
   "submit",
   enviarFormulario
 );
+
+botaoCancelar.addEventListener("click", cancelarEdicao);
 
 carregar("professores");

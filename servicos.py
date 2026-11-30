@@ -153,7 +153,7 @@ def validar_email(email):
     padrao = r"^[^@]+@[^@]+\.[^@]+$"
 
     if not re.match(padrao, email):
-        raise ValueError("Email inválido.")
+        raise ValueError("Email inválido. Use o formato nome@dominio.com.")
 
 
 def validar_nota(nota):
@@ -333,50 +333,6 @@ def cadastrar_presenca(dados):
     return salvar(Presenca, dados)
 
 
-def cadastrar_telefone(dados):
-
-    validar_texto(
-        dados.get("numero_pessoal"),
-        "Telefone pessoal"
-    )
-
-    return salvar(Telefone, dados)
-
-
-def cadastrar_email(dados):
-
-    validar_email(
-        dados.get("email_pessoal")
-    )
-
-    if dados.get("email_profissional"):
-        validar_email(
-            dados.get("email_profissional")
-        )
-
-    return salvar(Email, dados)
-
-
-def cadastrar_endereco(dados):
-
-    validar_texto(
-        dados.get("rua"),
-        "Rua"
-    )
-
-    validar_texto(
-        dados.get("cidade"),
-        "Cidade"
-    )
-
-    validar_texto(
-        dados.get("estado"),
-        "Estado"
-    )
-
-    return salvar(Endereco, dados)
-
-
 def cadastrar_turma(dados):
 
     validar_texto(
@@ -385,6 +341,247 @@ def cadastrar_turma(dados):
     )
 
     return salvar(Turma, dados)
+
+
+# ==================================================
+# CONTATOS (telefone, email, endereço)
+# Cada registro pertence a UM aluno OU a UM professor.
+# ==================================================
+
+CAMPOS_CONTATO = {
+    Telefone: ("numero_pessoal", "numero_profissional"),
+    Email: ("email_pessoal", "email_profissional"),
+    Endereco: ("rua", "numero", "bairro", "cidade", "cep", "estado", "complemento"),
+}
+
+LIMITES = {
+    "numero_pessoal": 15, "numero_profissional": 15,
+    "email_pessoal": 50, "email_profissional": 50,
+    "rua": 100, "numero": 10, "bairro": 50,
+    "cidade": 50, "cep": 10, "estado": 2, "complemento": 50,
+}
+
+
+def _texto(valor):
+    return str(valor).strip() if valor is not None else ""
+
+
+def _id_inteiro(valor, campo):
+    if valor in (None, ""):
+        return None
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        raise ValueError(f"{campo} inválido.")
+
+
+def validar_telefone(numero, campo, obrigatorio=False):
+    numero = _texto(numero)
+
+    if not numero:
+        if obrigatorio:
+            raise ValueError(f"{campo} é obrigatório.")
+        return ""
+
+    digitos = re.sub(r"\D", "", numero)
+
+    if len(digitos) not in (10, 11):
+        raise ValueError(
+            f"{campo} inválido. Informe DDD + número, ex.: (51) 99999-0001."
+        )
+
+    return digitos
+
+
+def validar_cep(cep):
+    cep = _texto(cep)
+
+    if not cep:
+        return ""
+
+    digitos = re.sub(r"\D", "", cep)
+
+    if len(digitos) != 8:
+        raise ValueError("CEP inválido. Use o formato 00000-000.")
+
+    return f"{digitos[:5]}-{digitos[5:]}"
+
+
+def validar_estado(estado):
+    estado = _texto(estado)
+
+    if not estado:
+        raise ValueError("Estado é obrigatório.")
+
+    if len(estado) != 2 or not estado.isalpha():
+        raise ValueError("Estado deve ter 2 letras, ex.: RS.")
+
+    return estado.upper()
+
+
+def validar_tamanhos(valores):
+    for campo, valor in valores.items():
+        limite = LIMITES.get(campo)
+
+        if limite and valor and len(valor) > limite:
+            raise ValueError(
+                f"O campo {campo.replace('_', ' ')} aceita no máximo {limite} caracteres."
+            )
+
+
+def validar_dono(session, dados):
+    """Exige exatamente um dono existente. Retorna (id_aluno, id_professor)."""
+
+    id_aluno = _id_inteiro(dados.get("id_aluno"), "Aluno")
+    id_professor = _id_inteiro(dados.get("id_professor"), "Professor")
+
+    if id_aluno and id_professor:
+        raise ValueError("Escolha apenas um dono: aluno ou professor.")
+
+    if not id_aluno and not id_professor:
+        raise ValueError("Informe a quem o registro pertence (aluno ou professor).")
+
+    if id_aluno and not session.get(Aluno, id_aluno):
+        raise ValueError("Aluno não encontrado.")
+
+    if id_professor and not session.get(Professor, id_professor):
+        raise ValueError("Professor não encontrado.")
+
+    return id_aluno, id_professor
+
+
+def _normalizar_contato(modelo, dados):
+    """Valida e normaliza só os campos presentes em 'dados'."""
+
+    campos = {}
+
+    for campo in CAMPOS_CONTATO[modelo]:
+        if campo not in dados:
+            continue
+
+        valor = _texto(dados[campo])
+
+        if campo == "numero_pessoal":
+            valor = validar_telefone(valor, "Telefone pessoal", obrigatorio=True)
+        elif campo == "numero_profissional":
+            valor = validar_telefone(valor, "Telefone profissional")
+        elif campo == "email_pessoal":
+            validar_texto(valor, "Email pessoal")
+            validar_email(valor)
+        elif campo == "email_profissional":
+            validar_email(valor)
+        elif campo == "rua":
+            validar_texto(valor, "Rua")
+        elif campo == "cidade":
+            validar_texto(valor, "Cidade")
+        elif campo == "estado":
+            valor = validar_estado(valor)
+        elif campo == "cep":
+            valor = validar_cep(valor)
+
+        campos[campo] = valor
+
+    validar_tamanhos(campos)
+
+    return campos
+
+
+def cadastrar_contato(modelo, dados):
+    campos = _normalizar_contato(modelo, dados)
+
+    # Em um cadastro novo, os campos obrigatórios precisam existir.
+    for obrigatorio in ("numero_pessoal", "email_pessoal", "rua", "cidade", "estado"):
+        if obrigatorio in CAMPOS_CONTATO[modelo] and obrigatorio not in campos:
+            _normalizar_contato(modelo, {**dados, obrigatorio: ""})
+
+    if modelo is Email:
+        # a coluna email_profissional é NOT NULL; vazio significa "não informado"
+        campos.setdefault("email_profissional", "")
+
+    session = SessionLocal()
+
+    try:
+        id_aluno, id_professor = validar_dono(session, dados)
+
+        obj = modelo(
+            **campos,
+            id_aluno=id_aluno,
+            id_professor=id_professor,
+        )
+
+        session.add(obj)
+        session.commit()
+        session.refresh(obj)
+
+        return obj.to_dict()
+
+    except Exception:
+        session.rollback()
+        raise
+
+    finally:
+        session.close()
+
+
+def atualizar_contato(modelo, id_obj, dados):
+    campos = _normalizar_contato(modelo, dados)
+
+    session = SessionLocal()
+
+    try:
+        obj = session.get(modelo, id_obj)
+
+        if not obj:
+            return None
+
+        # O dono não pode ser trocado: se vier no corpo, tem de ser o atual.
+        for campo, atual in (
+            ("id_aluno", obj.id_aluno),
+            ("id_professor", obj.id_professor),
+        ):
+            if campo in dados and _id_inteiro(dados[campo], campo) != atual:
+                raise ValueError(
+                    "Este registro pertence a outra pessoa. "
+                    "Para mudar o dono, exclua e cadastre novamente."
+                )
+
+        for campo, valor in campos.items():
+            setattr(obj, campo, valor)
+
+        session.commit()
+        session.refresh(obj)
+
+        return obj.to_dict()
+
+    except Exception:
+        session.rollback()
+        raise
+
+    finally:
+        session.close()
+
+
+def cadastrar_telefone(dados):
+    return cadastrar_contato(Telefone, dados)
+
+
+def cadastrar_email(dados):
+    return cadastrar_contato(Email, dados)
+
+
+def cadastrar_endereco(dados):
+    return cadastrar_contato(Endereco, dados)
+
+
+def atualizar_telefone(id_obj, dados):
+    return atualizar_contato(Telefone, id_obj, dados)
+
+
+def atualizar_email(id_obj, dados):
+    return atualizar_contato(Email, id_obj, dados)
+
+def atualizar_endereco(id_obj, dados):
+    return atualizar_contato(Endereco, id_obj, dados)
 
 
 # ==================================================
@@ -634,16 +831,6 @@ def excluir_presenca(id_obj):
 # TELEFONES
 # ==================================================
 
-def atualizar_telefone(id_obj, dados):
-
-    if "numero_pessoal" in dados:
-        validar_texto(
-            dados["numero_pessoal"],
-            "Telefone pessoal"
-        )
-
-    return atualizar(Telefone, id_obj, dados)
-
 
 def excluir_telefone(id_obj):
     return excluir(Telefone, id_obj)
@@ -653,20 +840,6 @@ def excluir_telefone(id_obj):
 # EMAILS
 # ==================================================
 
-def atualizar_email(id_obj, dados):
-
-    if "email_pessoal" in dados:
-        validar_email(
-            dados["email_pessoal"]
-        )
-
-    if "email_profissional" in dados:
-        validar_email(
-            dados["email_profissional"]
-        )
-
-    return atualizar(Email, id_obj, dados)
-
 
 def excluir_email(id_obj):
     return excluir(Email, id_obj)
@@ -675,28 +848,6 @@ def excluir_email(id_obj):
 # ==================================================
 # ENDERECOS
 # ==================================================
-
-def atualizar_endereco(id_obj, dados):
-
-    if "rua" in dados:
-        validar_texto(
-            dados["rua"],
-            "Rua"
-        )
-
-    if "cidade" in dados:
-        validar_texto(
-            dados["cidade"],
-            "Cidade"
-        )
-
-    if "estado" in dados:
-        validar_texto(
-            dados["estado"],
-            "Estado"
-        )
-
-    return atualizar(Endereco, id_obj, dados)
 
 
 def excluir_endereco(id_obj):

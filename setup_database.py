@@ -192,7 +192,7 @@ def populate_database():
                 email="ana@escola.example",
                 data_nascimento="2005-03-10",
                 telefone="51999990001",
-               
+            
             ),
             models.Aluno(
                 nome="Bruno Lima",
@@ -257,28 +257,24 @@ def populate_database():
                 email_pessoal="ana@gmail.com",
                 email_profissional="ana@empresa.com",
                 id_aluno=alunos[0].id,
-                id_professor=professores[0].id,
             ),
 
             models.Email(
                 email_pessoal="bruno@gmail.com",
                 email_profissional="bruno@empresa.com",
                 id_aluno=alunos[1].id,
-                id_professor=professores[1].id,
             ),
 
             models.Email(
                 email_pessoal="carla@gmail.com",
                 email_profissional="carla@empresa.com",
                 id_aluno=alunos[2].id,
-                id_professor=professores[2].id,
             ),
 
             models.Email(
                 email_pessoal="diego@gmail.com",
                 email_profissional="diego@empresa.com",
                 id_aluno=alunos[3].id,
-                id_professor=professores[0].id,
             ),
         ]
 
@@ -300,7 +296,6 @@ def populate_database():
                 estado="RS",
                 complemento="Apto 101",
                 id_aluno=alunos[0].id,
-                id_professor=professores[0].id,
             ),
             models.Endereco(
                 rua="Rua B",
@@ -311,7 +306,6 @@ def populate_database():
                 estado="RS",
                 complemento="Casa",
                 id_aluno=alunos[1].id,
-                id_professor=professores[1].id,
             ),
         ]
 
@@ -387,28 +381,24 @@ def populate_database():
                 numero_pessoal="51999990001",
                 numero_profissional="5133334444",
                 id_aluno=alunos[0].id,
-                id_professor=professores[0].id,
             ),
 
             models.Telefone(
                 numero_pessoal="51999990002",
                 numero_profissional="5133335555",
                 id_aluno=alunos[1].id,
-                id_professor=professores[1].id,
             ),
 
             models.Telefone(
                 numero_pessoal="51999990003",
                 numero_profissional="5133336666",
                 id_aluno=alunos[2].id,
-                id_professor=professores[2].id,
             ),
 
             models.Telefone(
                 numero_pessoal="51999990004",
                 numero_profissional="5133337777",
                 id_aluno=alunos[3].id,
-                id_professor=professores[0].id,
             ),
         ]
 
